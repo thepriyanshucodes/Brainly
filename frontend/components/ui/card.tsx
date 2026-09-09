@@ -1,8 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { VideoIcon, TwitterIcon, WebsiteIcon, DustbinIcon, LockIcon, GlobeIcon, InstagramIcon } from './../../src/assets/icon.tsx'; 
-import { Tweet, TweetSkeleton } from 'react-tweet';
+import { TweetSkeleton } from 'react-tweet';
 import { TweetErrorBoundary } from './../TweetErrorBoundary.tsx'; 
 import { getYouTubeId, getTweetId } from "./../util.tsx";
+
+const LazyTweet = lazy(() =>
+  import('react-tweet').then((mod) => ({ default: mod.Tweet }))
+);
 
 interface CardProps {
   id: string | number;
@@ -193,7 +197,10 @@ export const Card: React.FC<CardProps> = ({
               <div className="w-full max-w-full overflow-hidden flex justify-center min-h-45 [&_.react-tweet-theme]:m-0! [&_.react-tweet-theme]:p-0!">
                 <div className="w-full min-w-0">
                   <TweetErrorBoundary>
-                    <Tweet id={getTweetId(link)} fallback={<TweetSkeleton />} />
+                    <Suspense fallback={<TweetSkeleton />}>
+
+                      <LazyTweet id={getTweetId(link)} fallback={<TweetSkeleton />} />
+                    </Suspense>
                   </TweetErrorBoundary>
                 </div>
               </div>

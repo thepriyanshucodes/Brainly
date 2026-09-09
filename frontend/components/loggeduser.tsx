@@ -1,41 +1,12 @@
-import { useEffect, useState } from "react"
-import { useNavigate } from "react-router-dom"
-import { Front, type Content } from "./front"
+import { useState } from "react"
+import { useNavigate, useOutletContext } from "react-router-dom"
+import { Front, type Content, type DashboardContext } from "./front"
 
-/**
- * Page for an authenticated user's own brain. Owns all data-fetching and
- * mutation logic, and hands the results/handlers down to <Front /> as props.
- *
- * Expects the parent layout/route to supply `{ user }` via Outlet context
- * (Front reads it directly for the avatar), e.g. from a protected-route
- * wrapper that has already called GET /api/v1/me.
- */
+
 export function LoggedUser() {
   const navigate = useNavigate();
-  const [content, setContent] = useState<Omit<Content, 'description'>[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-
-  useEffect(() => {
-    const getContent = async () => {
-      try {
-        setIsLoading(true);
-        const response = await fetch("/api/v1/content", {
-          method: "GET",
-          credentials: "include",
-        });
-        const data = await response.json();
-        if (response.ok && Array.isArray(data.content)) {
-          
-          setContent([...data.content].sort((a, b) => Number(b.id) - Number(a.id)));
-        }
-      } catch (err) {
-        console.log("failed to load content", err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    getContent();
-  }, []);
+  const { initialContent } = useOutletContext<DashboardContext>();
+  const [content, setContent] = useState<Omit<Content, 'description'>[]>(initialContent || []);
 
   const handleAddContent = async (newContent: Omit<Content, 'id'>) => {
     try {
@@ -125,7 +96,7 @@ export function LoggedUser() {
     <Front
       content={content}
       isGuest={false}
-      isLoading={isLoading}
+      isLoading={false}
       onAddContent={handleAddContent}
       onDeleteContent={handleDelete}
       onToggleVisibility={handleToggleVisibility}

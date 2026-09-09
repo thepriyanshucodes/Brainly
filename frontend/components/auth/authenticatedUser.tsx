@@ -1,29 +1,41 @@
 import { useEffect, useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
+import { type Content } from "../front";
 
 export function AuthenticatedUser() {
     const [ user, setUser ] = useState<{id : number, username : string} | null>(null)
+    const [ initialContent, setInitialContent ] = useState<Omit<Content, 'description'>[]>([]);
     const [loading, setLoading ] = useState(true)
 
     useEffect(() => {
         
         const fetchAuth_Data = async () => {
             try {
+                const [ meRes, ContentRes ] = await Promise.all([
+                    fetch('/api/v1/me', { method : "GET" , credentials : "include"}),
+                    fetch('/api/v1/content', { method : "GET", credentials : "include"})
+                ])
 
-                const response = await fetch("/api/v1/me", {
-                    method : "GET",
-                    credentials : "include"
-                })
-                const data = await response.json()
+                const meData = await meRes.json()
 
-                if(response.ok && data.user){
-                    setUser(data.user)
-                }else{
-                    setUser(null)
+                if(meRes.ok && meData.user) {
+                    setUser(meData.user)
+
+                    
+                    if(ContentRes.ok) {
+
+                        const Content = await ContentRes.json()
+                        if(Array.isArray(Content.content)) {
+                            setInitialContent([...Content.content].sort((a, b) => Number(b.id) - Number(a.id)))
+                        }
+                    }
+                    return
                 }
+                setUser(null)
+                return
             }catch(err) {
                 setUser(null)
-                console.log("Auth Error : " , err);
+                console.log("Auth/Content Fetch Error : " , err);
             }finally{
                 setLoading(false)
             }
@@ -44,5 +56,5 @@ export function AuthenticatedUser() {
         return <Navigate to={"/login"} replace/>
     }
 
-    return <Outlet context={{user}}/>; 
+    return <Outlet context={{user, initialContent}}/>; 
 }

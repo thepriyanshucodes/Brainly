@@ -14,6 +14,11 @@ export type Content = {
     is_public: boolean;
 }
 
+export interface DashboardContext {
+  user: { id: number; username: string };
+  initialContent: Omit<Content, "description">[];
+}
+
 type NavBarType = 
   | "Home"
   | "Youtube"
@@ -67,21 +72,13 @@ const groupAndSortTags = (
 };
 
 export interface FrontProps {
-  /** The content to render. Fetching/owning this list is the parent page's job. */
   content: Omit<Content, 'description'>[];
-  /** True for a read-only visitor browsing someone else's shared brain. */
   isGuest?: boolean;
-  /** Optional loading flag the parent sets while fetching `content`. */
   isLoading?: boolean;
-  /** Name of the brain's owner, shown in the header for guests. */
   ownerUsername?: string;
-  /** Called with the new item (no id yet) when the add-content form is submitted. Not used in guest mode. */
   onAddContent?: (content: Omit<Content, 'id'>) => void | Promise<void>;
-  /** Called with the item id once the user confirms deletion. Not used in guest mode. */
   onDeleteContent?: (id: string | number) => void | Promise<void>;
-  /** Called with the item id and the new public/private state once confirmed. Not used in guest mode. */
   onToggleVisibility?: (id: string | number, nextPublicState: boolean) => void | Promise<void>;
-  /** Called when the user clicks "Logout". Not used in guest mode. */
   onLogout?: () => void | Promise<void>;
 }
 
@@ -100,8 +97,7 @@ export function Front({
     const [open, setOpen] = useState(true)
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
-    // Only relevant for a logged-in user; a guest has no session user.
-    const outletCtx = useOutletContext<{ user?: { id: number; username: string } } | undefined>();
+    const outletCtx = useOutletContext<DashboardContext>()
     const loggedInUser = outletCtx?.user;
     const headerName = isGuest ? ownerUsername : loggedInUser?.username;
     const userInitial = headerName?.charAt(0).toUpperCase() || "U"
@@ -126,7 +122,6 @@ export function Front({
     };
 
     const currentContent = useMemo(() => {
-
       if (currentTag) {
           return content.filter((item) =>
             item.tags?.some(
@@ -140,7 +135,6 @@ export function Front({
         return content.filter((item) => item.type === NavConvertion);
       }
       return content;
-
     },[content, navBar, currentTag])
 
     const groupedTags = useMemo(() => {
@@ -300,7 +294,6 @@ export function Front({
         setSearchResults(null)
     }
 
-    // Cards are read-only for guests
     const cardActionProps = isGuest
       ? {}
       : { onDelete: handleDeleteTrigger, onToggleVisibility: handleToggleVisibilityTrigger };
@@ -309,33 +302,28 @@ export function Front({
 
     return (
         <div className="h-screen bg-[#f9fbfc] overflow-hidden flex flex-col">
-            <header className="fixed top-0 left-0 right-0 h-16 z-50 bg-white border-b border-slate-100 px-4 flex items-center justify-between">
+            <header className="fixed top-0 left-0 right-0 h-16 z-50 bg-white border-b border-slate-100 px-3 sm:px-4 flex items-center justify-between gap-2">
               {/* Brand Logo & Toggle */}
-              <div className="flex items-center gap-3 cursor-pointer">
-                <BrainIcon className="w-8 h-8 text-blue-800" onClick={() => setOpen(open => !open)}/>
-                <p className="text-xl font-bold hidden sm:block">
-                  Brainly
-                  {isGuest && ownerUsername && (
-                    <span className="text-slate-400 font-medium"> · {ownerUsername}&apos;s brain</span>
-                  )}
-                </p>
+              <div className="flex items-center gap-2 sm:gap-3 cursor-pointer shrink-0">
+                <BrainIcon className="w-7 h-7 sm:w-8 sm:h-8 text-blue-800" onClick={() => setOpen(open => !open)}/>
+                <p className="text-lg sm:text-xl font-bold hidden sm:block">Brainly</p>
               </div>
 
-              {/* Center Group: Search bar & Category filter */}
-              <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2">
+              {/* Center Group: Search & Filter (Fluid Flex Layout) */}
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-1 justify-center max-w-xl mx-auto">
                   {/* Mobile Search Button */}
                   <button
                     type="button"
                     onClick={() => setIsMobileSearchOpen(true)}
-                    className="md:hidden w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-indigo-600 transition-all active:scale-95 cursor-pointer"
+                    className="md:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-indigo-600 transition-all active:scale-95 cursor-pointer shrink-0"
                   >
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="w-5 h-5 fill-indigo-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="w-4 h-4 sm:w-5 sm:h-5 fill-indigo-600">
                       <path d="M11 2a9 9 0 105.641 16.01.966.966 0 00.152.197l3.5 3.5a1 1 0 101.414-1.414l-3.5-3.5a1 1 0 00-.197-.153A8.96 8.96 0 0020 11a9 9 0 00-9-9Zm0 2a7 7 0 110 14 7 7 0 010-14Z" />
                     </svg>
                   </button>
 
                   {/* Desktop Search Input */}
-                  <div className="hidden md:flex relative w-80 lg:w-96 items-center">
+                  <div className="hidden md:flex relative w-full items-center">
                     <input
                       type="text"
                       value={searchTerm}
@@ -355,11 +343,11 @@ export function Front({
                   </div>
 
                   {/* Category Select Filter */}
-                  <div className="relative">
+                  <div className="relative shrink-0">
                     <select
                       value={selectedCategory}
                       onChange={(e) => setSelectedCategory(e.target.value as Content['type'])}
-                      className="h-10 w-24 sm:w-30 appearance-none rounded-full bg-slate-100 border border-slate-200 pl-3 sm:pl-4 pr-7 sm:pr-8 text-xs font-medium text-slate-700 hover:bg-slate-200/70 focus:bg-white focus:border-indigo-500 focus:outline-none transition-colors cursor-pointer"
+                      className="h-9 sm:h-10 w-24 sm:w-30 appearance-none rounded-full bg-slate-100 border border-slate-200 pl-3 sm:pl-4 pr-7 sm:pr-8 text-xs font-medium text-slate-700 hover:bg-slate-200/70 focus:bg-white focus:border-indigo-500 focus:outline-none transition-colors cursor-pointer"
                     >
                       <option value="all">All Types</option>
                       <option value="youtube">YouTube</option>
@@ -368,7 +356,7 @@ export function Front({
                       <option value="document">Website</option>
                     </select>
                     <div className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center text-slate-500">
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
                       </svg>
                     </div>
@@ -376,7 +364,7 @@ export function Front({
 
                   {/* ACTIVE TAG FILTER BADGE */}
                   {currentTag && (
-                    <div className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold rounded-full shadow-xs">
+                    <div className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold rounded-full shadow-xs shrink-0">
                       <span>#{currentTag.length > 9 ? `${currentTag.slice(0,9)}...` : currentTag}</span>
                       <button
                         type="button"
@@ -392,105 +380,116 @@ export function Front({
               </div>
 
               {/* Right Group: Action buttons */}
-              {!isGuest && (
-                <div className="flex items-center gap-2">
-                  {/* Share Brain Button */}
-                  <div className="relative group inline-block">
-                    <button
-                      type="button"
-                      onClick={async () => shareBrain(true)}
-                      className="w-10 h-10 rounded-full bg-[#e0e7ff] hover:bg-[#c7d2fe] text-[#5047c0] flex items-center justify-center transition-all duration-200 cursor-pointer shadow-sm active:scale-95 focus:outline-none"
-                    >
-                      <ShareIcon className="w-5 h-5" />
-                    </button>
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                {!isGuest && (
+                  <>
+                    {/* Share Brain Button */}
+                    <div className="relative group inline-block">
+                      <button
+                        type="button"
+                        onClick={async () => shareBrain(true)}
+                        className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#e0e7ff] hover:bg-[#c7d2fe] text-[#5047c0] flex items-center justify-center transition-all duration-200 cursor-pointer shadow-sm active:scale-95 focus:outline-none"
+                      >
+                        <ShareIcon className="w-4 h-4 sm:w-5 sm:h-5" />
+                      </button>
 
-                    {!shareToken && (
-                      <span className="absolute mb-2 left-2 -translate-x-1/2 translate-y-2 hidden group-hover:flex items-center justify-center px-2.5 py-1 text-xs font-medium text-white bg-slate-800 rounded-md whitespace-nowrap shadow-md pointer-events-none z-30">
-                        Share Brain
-                      </span>
-                    )}
+                      {!shareToken && (
+                        <span className="absolute mb-2 left-2 -translate-x-1/2 translate-y-2 hidden group-hover:flex items-center justify-center px-2.5 py-1 text-xs font-medium text-white bg-slate-800 rounded-md whitespace-nowrap shadow-md pointer-events-none z-30">
+                          Share Brain
+                        </span>
+                      )}
 
-                    {shareToken && (
-                      <div className="absolute top-full mt-2 right-0 hidden group-hover:flex flex-col w-44 bg-white border border-slate-200 rounded-2xl shadow-xl p-1.5 z-50 animate-in fade-in slide-in-from-top-1 duration-150 before:absolute before:-top-2 before:left-0 before:right-0 before:h-2">
-                        <button
-                          type="button"
-                          onClick={async () => copy(shareToken)}
-                          className="w-full px-3 py-2 text-left text-xs font-mono font-medium rounded-xl hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 flex items-center justify-between transition-colors cursor-pointer"
-                        >
-                          <span>{isCopied ? "Copied!" : `${shareToken.slice(0, 6)}...`}</span>
-                          {isCopied && (
-                            <svg className="w-3.5 h-3.5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
+                      {shareToken && (
+                        <div className="absolute top-full mt-2 right-0 hidden group-hover:flex flex-col w-44 bg-white border border-slate-200 rounded-2xl shadow-xl p-1.5 z-50 animate-in fade-in slide-in-from-top-1 duration-150 before:absolute before:-top-2 before:left-0 before:right-0 before:h-2">
+                          <button
+                            type="button"
+                            onClick={async () => copy(shareToken)}
+                            className="w-full px-3 py-2 text-left text-xs font-mono font-medium rounded-xl hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 flex items-center justify-between transition-colors cursor-pointer"
+                          >
+                            <span>{isCopied ? "Copied!" : `${shareToken.slice(0, 6)}...`}</span>
+                            {isCopied && (
+                              <svg className="w-3.5 h-3.5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
+                              </svg>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={async () => shareBrain(false)}
+                            className="w-full px-3 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50 rounded-xl flex items-center justify-between transition-colors cursor-pointer mt-0.5"
+                          >
+                            <span>Delete Link</span>
+                            <svg className="w-3.5 h-3.5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                             </svg>
-                          )}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={async () => shareBrain(false)}
-                          className="w-full px-3 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50 rounded-xl flex items-center justify-between transition-colors cursor-pointer mt-0.5"
-                        >
-                          <span>Delete Link</span>
-                          <svg className="w-3.5 h-3.5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Add Button */}
-                  <div className="relative group inline-block">
-                    <button
-                      type="button"
-                      onClick={() => setIsAddModalOpen(true)}
-                      className="w-10 h-10 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center transition-all duration-200 cursor-pointer shadow-sm hover:scale-105 active:scale-95 focus:outline-none"
-                    >
-                      <AddIcon className="w-5 h-5" />
-                    </button>
-                    <span className="absolute mb-2 left-2 -translate-x-1/2 translate-y-2 hidden group-hover:flex items-center justify-center px-2.5 py-1 text-xs font-medium text-white bg-slate-800 rounded-md whitespace-nowrap shadow-md pointer-events-none z-30">
-                      Add Content
-                    </span>
-                  </div>
-
-                  {/* User Avatar & Logout */}
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setIsProfileOpen(prev => !prev)}
-                      className="w-10 h-10 rounded-full bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-bold text-sm flex items-center justify-center border border-indigo-200 transition-all cursor-pointer shadow-xs focus:outline-none"
-                    >
-                      {userInitial}
-                    </button>
-
-                    {isProfileOpen && (
-                      <div className="absolute top-full right-0 mt-2 w-48 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
-                        <div className="px-3 py-2 border-b border-slate-100">
-                          <p className="text-xs text-slate-400 font-medium">Logged in as</p>
-                          <p className="text-xs font-bold text-slate-800 truncate">{loggedInUser?.username}</p>
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={handleLogout}
-                          className="w-full mt-1 px-3 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50 rounded-xl flex items-center justify-between transition-colors cursor-pointer"
-                        >
-                          <span>Logout</span>
-                          <svg className="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                          </svg>
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                      )}
+                    </div>
+
+                    {/* Add Button */}
+                    <div className="relative group inline-block">
+                      <button
+                        type="button"
+                        onClick={() => setIsAddModalOpen(true)}
+                        className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center transition-all duration-200 cursor-pointer shadow-sm hover:scale-105 active:scale-95 focus:outline-none"
+                      >
+                        <AddIcon className="w-4 h-4 sm:w-5 sm:h-5" />
+                      </button>
+                      <span className="absolute mb-2 left-2 -translate-x-1/2 translate-y-2 hidden group-hover:flex items-center justify-center px-2.5 py-1 text-xs font-medium text-white bg-slate-800 rounded-md whitespace-nowrap shadow-md pointer-events-none z-30">
+                        Add Content
+                      </span>
+                    </div>
+                  </>
+                )}
+
+                {/* User / Owner Avatar */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setIsProfileOpen(prev => !prev)}
+                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-bold text-sm flex items-center justify-center border border-indigo-200 transition-all cursor-pointer shadow-xs focus:outline-none"
+                  >
+                    {isGuest ? ownerUsername?.charAt(0).toUpperCase() : userInitial}
+                  </button>
+
+                  {isProfileOpen && (
+                    <div className="absolute top-full right-0 mt-2 w-48 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
+                      {isGuest ? (
+                        <div className="px-3 py-2 text-center">
+                          <p className="text-xs text-slate-400 font-medium">Viewing</p>
+                          <p className="text-xs font-bold text-slate-800 truncate">{ownerUsername}'s Brain</p>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="px-3 py-2 border-b border-slate-100">
+                            <p className="text-xs text-slate-400 font-medium">Logged in as</p>
+                            <p className="text-xs font-bold text-slate-800 truncate">{loggedInUser?.username}</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleLogout}
+                            className="w-full mt-1 px-3 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50 rounded-xl flex items-center justify-between transition-colors cursor-pointer"
+                          >
+                            <span>Logout</span>
+                            <svg className="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                            </svg>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </header>
 
             {/* MAIN CONTENT AREA BELOW THE TOPBAR */}
-            <div className="flex flex-1 mt-16 overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb:hover]:bg-slate-500">
-                {/* Sidebar (Sits below Topbar) */}
+            <div className="flex flex-1 mt-16 overflow-y-auto sm:pb-8  [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb:hover]:bg-slate-500">
+                {/* Sidebar */}
                 <div className={`fixed left-0 top-16 bottom-0 z-40 bg-white transition-all duration-300 ease-in-out ${open ? "sm:w-48" : "sm:w-14"}`}>
-                    <div className="fixed bottom-0 left-0 w-full flex flex-row justify-around items-center bg-white py-2 z-50 sm:static sm:w-auto sm:h-full sm:flex-col sm:justify-start sm:items-start sm:py-6">
+                    <div className="fixed bottom-0 left-0 w-full flex flex-row justify-around items-center bg-white py-2 border-t border-slate-100 sm:border-t-0 z-50 sm:static sm:w-auto sm:h-full sm:flex-col sm:justify-start sm:items-start sm:py-6">
                         <Listitem onClick={selectNav} activeItem={navBar} icon={<HomeIcon filled={navBar === "Home"} className="w-6 h-6 " />} title="Home" cond={open} />
                         <Listitem onClick={selectNav} activeItem={navBar} icon={<TwitterIcon className="w-6 h-6 " />} title="Twitter" cond={open} />
                         <Listitem onClick={selectNav} activeItem={navBar} icon={<VideoIcon filled={navBar === "Youtube"} className="w-6 h-6 " />} title="Youtube" cond={open} />
@@ -579,7 +578,7 @@ export function Front({
                           </div>
                         ) : searchResults ? (
                           searchResults.length > 0 ? (
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 px-4 sm:px-8 py-8 w-full justify-items-center">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 px-4 sm:px-8 sm:pb-0 pb-20 py-8 w-full justify-items-center">
                               {searchResults.map((ele) => (
                                 <Card
                                   key={ele.id}
@@ -607,7 +606,7 @@ export function Front({
                             </p>
                           </div>
                         ) : (
-                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 px-4 sm:px-8 py-8 w-full justify-items-center">
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 px-4 sm:px-8 sm:pb-0 pb-20 py-8 w-full justify-items-center">
                             {currentContent.map((ele) => (
                               <Card
                                 key={ele.id}
