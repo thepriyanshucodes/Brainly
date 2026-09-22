@@ -21,6 +21,7 @@ const transporter = nodemailer.createTransport({
 });
 
 const isProduction = process.env.NODE_ENV === "production"
+const frontendUrl = process.env.FRONTEND_URL
 const PORT = Number(process.env.PORT) || 3000
 
 const app = express();
@@ -28,7 +29,7 @@ app.use(express.json());
 app.use(cookieParser())
 
 app.use(cors({
-    origin : isProduction ? "https://myside.com" : "http://localhost:5173",
+    origin : isProduction ? frontendUrl : "http://localhost:5173",
     credentials : true
 }))
 
