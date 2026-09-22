@@ -115,7 +115,6 @@ app.post('/api/v1/signin', async (req, res) => {
             return res.status(401).json({ message: "Incorrect username" });
         }
     }catch(err) {
-        console.log("---------ERROR---------- : ",err);
         return res.status(500).json({
             message : "Internal Server Error"
         })
@@ -154,7 +153,6 @@ app.get('/api/v1/me', userMiddleware, async (req, res) => {
 
 app.post('/api/v1/content', userMiddleware, async (req, res) => {
     const { title, link, type, description, tags, is_public} = req.body;
-    console.log(" ============= data ===== : ", req.body);
     const userId = req.userId;
 
     try {

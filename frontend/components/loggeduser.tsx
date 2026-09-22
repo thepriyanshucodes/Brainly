@@ -9,6 +9,18 @@ export function LoggedUser() {
   const [content, setContent] = useState<Omit<Content, 'description'>[]>(initialContent || []);
 
   const handleAddContent = async (newContent: Omit<Content, 'id'>) => {
+
+    const tempId = -Date.now()
+
+    const restContent = { ...newContent };
+    delete (restContent as Partial<typeof newContent>).description;
+
+    const optimisticAdd : Omit<Content, 'description'> = {
+      ...restContent,
+      id : tempId
+    }
+    setContent((prev) => [optimisticAdd, ...prev])
+
     try {
       const response = await fetch("/api/v1/content", {
         method: "POST",
@@ -23,16 +35,23 @@ export function LoggedUser() {
 
       if (!response.ok) {
         console.log("---CONTENT ADD ERROR : ", data.message);
+        setContent((prev) => prev.filter((item) => item.id !== tempId))
         return;
       }
 
-      const itemWithId: Content = {
-        ...newContent,
+      const itemWithId: Omit<Content, 'description'> = {
+        ...restContent,
         id: data.id,
       };
 
-      setContent((prev) => [itemWithId, ...prev]);
+        setContent((prev) =>{
+          const exist = prev.some((item) => item.id === tempId)
+          if (!exist) return prev
+          return prev.map((item) => (item.id === tempId ? itemWithId : item))
+        }
+        );
     } catch (err) {
+      setContent((prev) => prev.filter((item) => item.id !== tempId))
       console.log("---CONTENT ADD ERROR : ", err);
     }
   };
