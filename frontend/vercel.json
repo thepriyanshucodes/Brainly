@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://draw-app-1-isbs.onrender.com/api/:path*"
+      "destination": "https://brainly-yef5.onrender.com/api/:path*"
     }
   ]
 }
