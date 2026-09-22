@@ -4,7 +4,7 @@ import { LoggedUser } from "./../components/loggeduser"
 import { Guest } from "./../components/guest"
 import { LoginPage } from "./auth/login"
 import { RegisterPage } from "./auth/registration"
-import { Routes, Route } from "react-router-dom" 
+import { Routes, Route , Navigate} from "react-router-dom" 
 import { AuthenticatedUser } from "../components/auth/authenticatedUser"
 import { ForgotPasswordPage } from "./auth/forgetPassword"
 import { ResetPasswordPage } from "./auth/resetPassword"
@@ -15,9 +15,10 @@ function App() {
 
   return (
     <Routes>
-      <Route element={<AuthenticatedUser/>}>
+      <Route element={<AuthenticatedUser />}>
 
-        <Route path="/dashboard" element={<LoggedUser/>}/>
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      <Route path="/dashboard" element={<LoggedUser />} />
       </Route>
       <Route path="/share/:shareLink" element={<Guest/>}/>
       <Route path="/login" element={<LoginPage/>}/>
