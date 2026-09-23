@@ -18,7 +18,7 @@ function App() {
       <Route element={<AuthenticatedUser />}>
 
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
-      <Route path="/dashboard" element={<LoggedUser />} />
+        <Route path="/dashboard" element={<LoggedUser />} />
       </Route>
       <Route path="/share/:shareLink" element={<Guest/>}/>
       <Route path="/login" element={<LoginPage/>}/>

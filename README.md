@@ -29,13 +29,44 @@ Brainly is a high-performance full-stack web application built to collect, organ
 
 ---
 
-## 🚀 Getting Started
-
 ### Prerequisites
 * Node.js (v18 or higher)
 * PostgreSQL database with `pgvector` extension enabled
+
+---
+
+## 🔑 Environment Variables
+
+Create a `.env` file inside the `backend` directory with the following keys:
+
+```env
+DATABASE_URL=postgresql://user:password@localhost:5432/brainly_db
+GEMINI_API_KEY=your_gemini_api_key_here
+JWT_SECRET=your_jwt_secret_here
+EMAIL_USER=your_email@gmail.com
+EMAIL_PASS=your_email_app_password
+
+---
+
+## 🚀 Getting Started
+
 
 ### 1. Clone the repository
 ```bash
 git clone https://github.com/thepriyanshucodes/Brainly.git
 cd Brainly
+
+Start Backend
+
+cd backend
+npm install
+npm run dev
+
+Start Frontend
+
+cd /frontend
+npm install
+npm run dev
+
+🌐 Live Deployment
+The production app is live at: https://brainly-snowy.vercel.app
