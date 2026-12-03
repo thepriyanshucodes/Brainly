@@ -10,14 +10,13 @@ interface AICoachProps {
   onToggleVisibility?: (id: string | number, nextPublicState: boolean) => void;
 }
 
-const DEPTH_OPTIONS = [
-  { value: "a quick beginner overview of", label: "Beginner" },
-  { value: "a medium-depth, practical understanding of", label: "Medium" },
-  { value: "an in-depth, advanced mastery of", label: "Advanced" },
-];
+const DEPTH_OPTIONS = ["Beginner", "Medium", "Advanced"];
 
 // Content below this count is treated as too thin to call a full playlist.
 const MIN_PLAYLIST_SIZE = 3;
+// Below this similarity score, content is unrelated enough that showing it
+// would be misleading rather than helpful — better to say "not enough" instead.
+const MIN_SIMILARITY = 0.55;
 
 const buildWebSuggestions = (query: string) => {
   const q = encodeURIComponent(query);
@@ -42,7 +41,7 @@ const buildWebSuggestions = (query: string) => {
 
 export function AICoach({ onDelete, onToggleVisibility }: AICoachProps) {
   const [query, setQuery] = useState("");
-  const [depth, setDepth] = useState(DEPTH_OPTIONS[1].value);
+  const [depth, setDepth] = useState(DEPTH_OPTIONS[1]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
@@ -61,9 +60,12 @@ export function AICoach({ onDelete, onToggleVisibility }: AICoachProps) {
     setLastQuery(trimmed);
 
     try {
+      // The raw topic alone embeds far more precisely than a sentence padded
+      // with "medium-depth, practical understanding of" filler — that dilutes
+      // the embedding and lets unrelated content sneak past the threshold.
       const params = new URLSearchParams({
-        q: `${depth} ${trimmed}`,
-        threshold: "0.45",
+        q: trimmed,
+        threshold: String(MIN_SIMILARITY),
       });
 
       const response = await fetch(`/api/v1/content/search?${params.toString()}`, {
@@ -78,7 +80,10 @@ export function AICoach({ onDelete, onToggleVisibility }: AICoachProps) {
         throw new Error(data.message || "Couldn't build a playlist right now");
       }
 
-      setPlaylist(data.results || []);
+      const results: PlaylistItem[] = data.results || [];
+      // Defense in depth: never surface something the search itself scored
+      // as weakly related, even if it slipped past the server-side threshold.
+      setPlaylist(results.filter((item) => item.similarity === undefined || item.similarity >= MIN_SIMILARITY));
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Couldn't build a playlist right now";
       setError(message);
@@ -123,8 +128,8 @@ export function AICoach({ onDelete, onToggleVisibility }: AICoachProps) {
             className="h-11 rounded-xl px-3 bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:bg-white focus:outline-none transition-all cursor-pointer"
           >
             {DEPTH_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
+              <option key={opt} value={opt}>
+                {opt}
               </option>
             ))}
           </select>
