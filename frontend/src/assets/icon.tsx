@@ -149,6 +149,18 @@ export const VideoIcon = ({filled, ...props} : CondProps) => {
     )
 }
 
+export const AICoachIcon = ({filled, ...props} : CondProps) => {
+    return (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" {...props}>
+          {filled ? (
+            <path d="M12 2L13.7553 7.90276L19 9.5L13.7553 11.0972L12 17L10.2447 11.0972L5 9.5L10.2447 7.90276L12 2ZM5 15L5.8776 17.9633L9 19L5.8776 20.0367L5 23L4.1224 20.0367L1 19L4.1224 17.9633L5 15ZM19 13L19.8776 15.9633L23 17L19.8776 18.0367L19 21L18.1224 18.0367L15 17L18.1224 15.9633L19 13Z" />
+          ) : (
+            <path d="M12 2L13.7553 7.90276L19 9.5L13.7553 11.0972L12 17L10.2447 11.0972L5 9.5L10.2447 7.90276L12 2ZM12 6.11L11.2297 8.70605L8.6 9.5L11.2297 10.294L12 12.89L12.7703 10.294L15.4 9.5L12.7703 8.70605L12 6.11ZM5 15L5.8776 17.9633L9 19L5.8776 20.0367L5 23L4.1224 20.0367L1 19L4.1224 17.9633L5 15ZM19 13L19.8776 15.9633L23 17L19.8776 18.0367L19 21L18.1224 18.0367L15 17L18.1224 15.9633L19 13Z" />
+          )}
+        </svg>
+    )
+}
+
 export const InstagramIcon = ({filled, ...props} : CondProps) => {
     return (
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" {...props}>
