@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react"
-import { BrainIcon, TwitterIcon, VideoIcon, WebsiteIcon, TagIcon, ShareIcon, AddIcon, HomeIcon, InstagramIcon} from "../src/assets/icon"
+import { BrainIcon, TwitterIcon, VideoIcon, WebsiteIcon, TagIcon, ShareIcon, AddIcon, HomeIcon, InstagramIcon, AICoachIcon} from "../src/assets/icon"
 import { Card, CardSkeleton } from "./ui/card"
 import { AddContentModal } from "./ui/addcontent"
+import { AICoach } from "./ui/aicoach"
 import { useOutletContext } from "react-router-dom"
 
 export type Content = {
@@ -19,21 +20,22 @@ export interface DashboardContext {
   initialContent: Omit<Content, "description">[];
 }
 
-type NavBarType = 
+type NavBarType =
   | "Home"
   | "Youtube"
   | "Twitter"
   | "Instagram"
   | "Websites"
   | "Tags"
+  | "AI Coach"
 
-type ModalState = 
+type ModalState =
   | { type: 'delete'; item: Omit<Content , 'description'> }
   | { type: 'visibility'; item: Omit<Content , 'description'>; nextState: boolean }
   | null;
 
 const NavRelation : Record<
-  Exclude<NavBarType , "Home" | "Tags">,
+  Exclude<NavBarType , "Home" | "Tags" | "AI Coach">,
   Content["type"]
 > = {
   "Youtube" : "youtube",
@@ -496,6 +498,9 @@ export function Front({
                         <Listitem onClick={selectNav} activeItem={navBar} icon={<InstagramIcon filled={navBar === "Instagram"} className="w-6 h-6 " />} title="Instagram" cond={open} />
                         <Listitem onClick={selectNav} activeItem={navBar} icon={<WebsiteIcon filled={navBar === "Websites"} className="w-6 h-6 " />} title="Websites" cond={open} />
                         <Listitem onClick={selectNav} activeItem={navBar} icon={<TagIcon className="w-6 h-6 " />} title="Tags" cond={open} />
+                        {!isGuest && (
+                          <Listitem onClick={selectNav} activeItem={navBar} icon={<AICoachIcon filled={navBar === "AI Coach"} className="w-6 h-6 " />} title="AI Coach" cond={open} />
+                        )}
                     </div>
                 </div>
 
@@ -532,7 +537,12 @@ export function Front({
                     )}
 
                     {/* Content Views */}
-                    {navBar === "Tags" ? (
+                    {navBar === "AI Coach" && !isGuest ? (
+                      <AICoach
+                        onDelete={onDeleteContent ? handleDeleteTrigger : undefined}
+                        onToggleVisibility={onToggleVisibility ? handleToggleVisibilityTrigger : undefined}
+                      />
+                    ) : navBar === "Tags" ? (
                       <div className="px-4 sm:px-8 py-8 w-full max-w-5xl mx-auto flex flex-col gap-6">
                         {Object.keys(groupedTags).length === 0 ? (
                           <div className="flex justify-center items-center py-12">
